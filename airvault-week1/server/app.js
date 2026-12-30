@@ -22,9 +22,11 @@ app.post('/api/auth/:action',async(req,res,next)=>{try{
  if(req.params.action==='register'){
  if(typeof name!=='string'||!name.trim()||name.length>100)return res.status(400).json({error:'Name is required (maximum 100 characters).'});
  const user=await User.create({name:name.trim(),email:normalized,password:await bcrypt.hash(password,12),role:'user'});return res.status(201).json(session(user));}
- if(req.params.action!=='login')return res.status(404).json({error:'Not found'});
+ if(!['login','admin-login'].includes(req.params.action))return res.status(404).json({error:'Not found'});
  const user=await User.findOne({email:normalized}).select('+password');
  if(!user||!await bcrypt.compare(password,user.password))return res.status(401).json({error:'Invalid email or password.'});
+ const expectedRole=req.params.action==='admin-login'?'admin':'user';
+ if(user.role!==expectedRole)return res.status(403).json({error:expectedRole==='admin'?'This sign-in is for administrators only.':'Please use the admin sign-in page.'});
  res.json(session(user));
 }catch(e){next(e)}});
 async function authenticate(req,res,next){try{const token=req.headers.authorization?.split(' ');if(token?.[0]!=='Bearer')throw Error();const claims=jwt.verify(token[1],process.env.JWT_SECRET,{algorithms:['HS256']});req.user=await User.findById(claims.sub);if(!req.user)throw Error();next()}catch{res.status(401).json({error:'Please sign in again.'})}}

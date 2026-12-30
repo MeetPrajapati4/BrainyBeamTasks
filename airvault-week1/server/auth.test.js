@@ -18,8 +18,12 @@ assert.equal((await call('/api/auth/login',{email,password:'incorrect-pass'})).s
 const login=await call('/api/auth/login',data);assert.equal(login.status,200);
 assert.equal((await call('/api/me',null,login.body.token)).body.email,email);
 assert.equal((await call('/api/admin',null,login.body.token)).status,403);
+const rejectedUser=await call('/api/auth/admin-login',data);assert.equal(rejectedUser.status,403);assert.equal(rejectedUser.body.token,undefined);
 await User.updateOne({email},{$set:{role:'admin'}});
-assert.equal((await call('/api/admin',null,login.body.token)).status,200);
+const rejectedAdmin=await call('/api/auth/login',data);assert.equal(rejectedAdmin.status,403);assert.equal(rejectedAdmin.body.token,undefined);
+assert.equal((await call('/api/auth/admin-login',{email,password:'incorrect-pass'})).status,401);
+const adminLogin=await call('/api/auth/admin-login',data);assert.equal(adminLogin.status,200);
+assert.equal((await call('/api/admin',null,adminLogin.body.token)).status,200);
 assert.equal((await call('/api/me',null,'bad-token')).status,401);
 });
 after(async()=>{await User.deleteOne({email});await mongoose.disconnect();await new Promise(r=>server.close(r))});

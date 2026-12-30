@@ -33,3 +33,5 @@ Endpoints: POST `/api/auth/register` (name, email, password), POST `/api/auth/lo
 
 Verification: `npm run build` and `npm test` (requires local MongoDB). Tests use a separate database and remove only their own test users. Production hosting, trade verification, products, orders, pricing, mobile apps and shipping are outside Week 1.
 
+
+User sign-in: http://localhost:5173/login. Administrator sign-in: http://localhost:5173/admin. Admin dashboard: /admin/dashboard. User login rejects admin accounts, and POST /api/auth/admin-login accepts only administrator accounts. Admin accounts are still provisioned with the local admin command; there is no public admin registration.
