@@ -8,3 +8,6 @@ private-uploads/
 *.key
 *.sql.gz
 .DS_Store
+
+.mongo-data/
+.cache/

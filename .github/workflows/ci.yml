@@ -1,83 +1,23 @@
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+name: AirVault Week 1
+on: [push, pull_request]
 jobs:
-  backend:
+  verify:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
-          MYSQL_DATABASE: umamigo_test
-          MYSQL_USER: umamigo_app
-          MYSQL_PASSWORD: testpass
-          MYSQL_ROOT_HOST: '%'
-        ports:
-          - 127.0.0.1:3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1"
-          --health-interval=5s --health-timeout=3s --health-retries=30
+      mongodb:
+        image: mongo:7
+        ports: ['27017:27017']
+    defaults:
+      run:
+        working-directory: airvault-week1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
+          node-version: 22
+          cache: npm
+          cache-dependency-path: airvault-week1/package-lock.json
       - run: npm ci
-      - run: sudo apt-get update -y && sudo apt-get install -y mysql-client
-      - run: |
-          for i in $(seq 1 30); do
-            mysqladmin ping -h 127.0.0.1 -u root 2>/dev/null && break
-            sleep 2
-          done
-      - run: mysql -h 127.0.0.1 -u root umamigo_test < database/schema.sql
+      - run: npm run setup
+      - run: npm run build
       - run: npm test
-        env:
-          RUN_DB_TESTS: 1
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_USER: umamigo_app
-          DB_PASSWORD: testpass
-          DB_NAME: umamigo_test
-          JWT_SECRET: ${{ secrets.JWT_SECRET || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' }}
-          TOTP_KEY: ${{ secrets.TOTP_KEY || 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210' }}
-
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - run: npm run build
-
-  admin:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: admin
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - run: npm run build

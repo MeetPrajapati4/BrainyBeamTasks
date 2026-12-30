@@ -1,61 +1,35 @@
-# UmamiGo · Week 1
+# AirVault — Week 1 (MERN)
 
-A monorepo with three workspaces:
+The requested implementation is in `airvault-week1/`. Existing root applications are historical repository content and are not used by this implementation.
 
-- **backend/** — Express API (port 4000) with JWT + 2FA auth, file uploads, health checks
-- **frontend/** — Public React + Vite storefront (port 5173)
-- **admin/** — Admin React + Vite panel (port 5174)
+## Run locally
 
-## Quick Start
+Requires Node.js 22.12+.
 
-```bash
-# Install all dependencies
+```powershell
+cd airvault-week1
 npm ci
-
-# Fresh install: generate .env, init MySQL, enroll users
 npm run setup
-npm run db:init
-npm run enroll              # create admin (scan QR, enter code)
-npm run enroll -- --customer  # create customer
+npm run mongo
+```
 
-# Start all three servers
+Keep MongoDB running. In another terminal in the same directory:
+
+```powershell
 npm run dev
 ```
 
-## URLs
+Open http://localhost:5173. API: http://127.0.0.1:4000/api/health.
 
-| App | URL |
-|-----|-----|
-| API Health | http://127.0.0.1:4000/api/health |
-| Public Site | http://localhost:5173 |
-| Admin Panel | http://localhost:5174 |
+`npm run mongo` downloads MongoDB Community 7.0.14 on first use and runs a real local mongod process with persistent WiredTiger data under `.mongo-data`. This is a development launcher, not a Windows service. Internet is required for the initial binary download. Stop with Ctrl+C. An existing MongoDB installation can instead use the URI in `.env`.
 
-## Scripts
+## Included scope
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start backend, frontend, admin concurrently |
-| `npm run build` | Build frontend & admin for production |
-| `npm test` | Run backend tests (requires MySQL) |
-| `npm run setup` | Generate backend/.env with secure keys |
-| `npm run db:init` | Create database schema & app user |
-| `npm run enroll` | Create admin user (interactive, with 2FA QR) |
+React public website, user panel, role-protected web admin, shared Header/Footer/Button/Input/Modal components, Bootstrap styling and Context API state. Express, MongoDB/Mongoose User model, CORS allowlist, API and authentication rate limits, register/login, hashed passwords, one-hour JWTs, protected profile/admin endpoints and database-aware health check.
 
-## CI/CD
+Tokens are kept in memory; refreshing signs out. Registration always creates a user role. To create an administrator, register an account and run `npm run admin -- email@example.com` locally, then sign in again. No default passwords or secrets are committed.
 
-GitHub Actions workflow (`.github/workflows/ci.yml`) runs on push/PR to `main`:
-- Backend tests against disposable MySQL test database
-- Frontend build
-- Admin build
+Endpoints: POST `/api/auth/register` (name, email, password), POST `/api/auth/login` (email, password), GET `/api/me`, GET `/api/admin`, GET `/api/health`. Protected requests require `Authorization: Bearer <token>`. Invalid credentials return 401, unauthorized admin access 403, duplicate registration 409 and invalid input 400.
 
-## Secrets (never commit)
+Verification: `npm run build` and `npm test` (requires local MongoDB). Tests use a separate database and remove only their own test users. Production hosting, trade verification, products, orders, pricing, mobile apps and shipping are outside Week 1.
 
-- `backend/.env` — JWT_SECRET, TOTP_KEY, DB_PASSWORD
-- `backend/mysql-public.pem` — MySQL public key (if needed)
-- `backend/private-uploads/` — uploaded images
-
-## Tech Stack
-
-- Node 22+, Express 5, MySQL 8
-- React 19, Vite 8, Tailwind CSS 4
-- JWT (HS256), TOTP (otplib), bcrypt, sharp
