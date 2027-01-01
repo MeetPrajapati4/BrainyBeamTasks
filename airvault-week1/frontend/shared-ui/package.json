@@ -1,0 +1,21 @@
+{
+  "name": "@airvault/shared-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.jsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-router-dom": "^7.0.0",
+    "@airvault/auth": "*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

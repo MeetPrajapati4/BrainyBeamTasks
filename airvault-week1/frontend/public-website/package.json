@@ -1,0 +1,20 @@
+{
+  "name": "@airvault/public-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.jsx"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-router-dom": "^7.0.0",
+    "@airvault/shared-ui": "*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

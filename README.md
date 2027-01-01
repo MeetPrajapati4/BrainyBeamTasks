@@ -35,3 +35,31 @@ Verification: `npm run build` and `npm test` (requires local MongoDB). Tests use
 
 
 User sign-in: http://localhost:5173/login. Administrator sign-in: http://localhost:5173/admin. Admin dashboard: /admin/dashboard. User login rejects admin accounts, and POST /api/auth/admin-login accepts only administrator accounts. Admin accounts are still provisioned with the local admin command; there is no public admin registration.
+
+## Required workspace structure
+
+The active Week 1 project is `airvault-week1/`. Its `package.json` declares real npm workspaces (`frontend/*`), each with its own package manifest and independent library build. A thin React application shell combines them at the existing URLs on port 5173; separate source workspaces do not require separate login ports.
+
+```text
+airvault-week1/
+  frontend/
+    public-website/   # Home and About pages
+    user-panel/       # User login, registration and account dashboard pages
+    web-admin/        # Admin login and protected admin dashboard pages
+    shared-ui/        # Header, Footer, Button, Input, Modal, shared forms/layouts/styles
+    auth/             # Shared React authentication context/provider
+  src/main.jsx        # Application composition and routes only
+  server/
+    config/env.js     # Validated JWT secret, MongoDB URI, port, CORS origins
+    config/database.js
+    models/User.js
+    routes/auth.js
+    middleware/authenticate.js
+    app.js            # Express, CORS, JSON limits, rate limits, health and protected APIs
+    index.js          # Connect before listening; graceful shutdown
+    auth.test.js
+```
+
+Run `npm ci` from `airvault-week1` to link all workspaces. `npm run build` builds every workspace and the composed application. To build one workspace: `npm run build --workspace=@airvault/web-admin` (likewise public-website, user-panel, shared-ui or auth). Existing top-level `frontend/`, `admin/` and `backend/` are legacy content, not this MERN implementation.
+
+Backend configuration is documented in `airvault-week1/.env.example`; `npm run setup` creates a local secret without overwriting existing configuration. Tests cover registration validation, duplicate accounts, password hashing, user/admin login separation, JWT protection, role enforcement, CORS, rate limits and database health.

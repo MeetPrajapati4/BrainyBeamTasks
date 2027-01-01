@@ -2,13 +2,16 @@ import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import {app} from './app.js';
-import {User} from './User.js';
-await mongoose.connect('mongodb://127.0.0.1:27017/airvault_week1_test');
+import {User} from './models/User.js';
+import {connectDB,disconnectDB} from './config/database.js';
+await connectDB('mongodb://127.0.0.1:27017/airvault_week1_test');
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
 const base=`http://127.0.0.1:${server.address().port}`;const email=`test-${Date.now()}@example.com`;
-async function call(path,body,token){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()}}
+async function call(path,body,token){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.text().then(text=>{try{return JSON.parse(text)}catch{return {error:text}}})}}
 test('register, login, profile and role boundaries',async()=>{
 assert.equal((await call('/api/health')).status,200);
+const allowed=await fetch(base+'/api/health',{headers:{Origin:'http://localhost:5173'}});assert.equal(allowed.headers.get('access-control-allow-origin'),'http://localhost:5173');
+const denied=await fetch(base+'/api/health',{headers:{Origin:'https://untrusted.example'}});assert.equal(denied.headers.get('access-control-allow-origin'),null);
 assert.equal((await call('/api/me')).status,401);
 assert.equal((await call('/api/auth/register',{email,password:'short'})).status,400);
 const data={name:'Test Trade',email,password:'Strong-test-pass9',role:'admin'};
@@ -25,5 +28,8 @@ assert.equal((await call('/api/auth/admin-login',{email,password:'incorrect-pass
 const adminLogin=await call('/api/auth/admin-login',data);assert.equal(adminLogin.status,200);
 assert.equal((await call('/api/admin',null,adminLogin.body.token)).status,200);
 assert.equal((await call('/api/me',null,'bad-token')).status,401);
+const stored=await User.findOne({email}).select('+password');assert.notEqual(stored.password,data.password);
+let limited=false;for(let i=0;i<21;i++){if((await call('/api/auth/login',{email,password:'incorrect-pass'})).status===429){limited=true;break}}assert.equal(limited,true);
+await disconnectDB();assert.equal((await call('/api/health')).status,503);await connectDB('mongodb://127.0.0.1:27017/airvault_week1_test');
 });
-after(async()=>{await User.deleteOne({email});await mongoose.disconnect();await new Promise(r=>server.close(r))});
+after(async()=>{await User.deleteOne({email});await disconnectDB();await new Promise(r=>server.close(r))});
