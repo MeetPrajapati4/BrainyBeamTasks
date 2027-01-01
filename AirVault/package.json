@@ -2,9 +2,14 @@
   "name": "airvault",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [],
+  "workspaces": [
+    "frontend",
+    "user-panel",
+    "admin"
+  ],
   "scripts": {
-    "dev": "concurrently -k -n admin,backend,frontend -c cyan,yellow,green \"npm --prefix admin run dev\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\""
+    "dev": "concurrently -k -n admin,backend,frontend,user-panel -c cyan,yellow,green,magenta \"npm --prefix admin run dev\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\" \"npm --prefix user-panel run dev\"",
+    "build": "npm run build --workspaces"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

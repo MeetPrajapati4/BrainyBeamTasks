@@ -4,6 +4,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { env } from '../config/env.js'
 import { connectDB, pool } from '../config/database.js'
+import { authRoutes } from './routes/auth.js'
 
 const allowedOrigins = env.ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
 
@@ -41,7 +42,13 @@ export const app = (() => {
     }
   })
 
+  instance.use('/api', authRoutes)
+
   instance.use((_req, res) => res.status(404).json({ error: 'Route not found.' }))
+  instance.use((err, _req, res, _next) => {
+    console.error(err)
+    res.status(500).json({ error: 'Server error.' })
+  })
   return instance
 })()
 
